@@ -813,14 +813,14 @@ let ritualRosterId=null;
 function showRitualRoster(id){ritualRosterId=id;render();window.scrollTo(0,0)}
 function registerRitualRoster(id){if(!activeCatalog('ritual').some(c=>c.id===id))return toast('此法會已刪除，無法新增報名');openOrder('ritual');const select=$('oCatalog');if(select){select.value=id;select.onchange?.()}}
 function ritualRosterPage(){const c=S.catalog.find(c=>c.id===ritualRosterId);if(!c){ritualRosterId=null;return ordersPage()}const os=activeOrders().filter(o=>o.kind==='ritual'&&o.catalog_id===c.id);return '<button class="btn sm rosterBack" onclick="ritualRosterId=null;render()">‹ 返回法會列表</button>'+pageTitle(c.title+'｜報名清單',(c.service_date||'未設定國曆日期')+' · '+(c.lunar_date||'未設定農曆日期')+' · 有效報名 '+os.length+' 人','<button class="btn primary" onclick="registerRitualRoster(\''+c.id+'\')">'+icon('plus')+'新增報名</button>')+'<div class="toolbar"><input id="orderSearch" placeholder="搜尋姓名、電話或編號…" oninput="filterOrders(this.value)"><select id="orderStatus" onchange="filterOrders(document.getElementById(\'orderSearch\').value)"><option value="all">全部有效登記</option><option value="unpaid">待收／待付</option><option value="paid">已收清／免收費</option><option value="cancelled">已取消</option></select></div><div id="orderTable">'+ordersTable(os)+'</div>'}
-function ordersPage(){if(S.page==='ritual'&&ritualRosterId)return ritualRosterPage();const kind=S.page,os=activeOrders().filter(o=>o.kind===kind),sum=os.reduce((s,o)=>s+Number(o.amount),0),collected=os.reduce((s,o)=>s+paid(o),0);return pageTitle(names[kind],kind==='ritual'?'法會日期、報名名單、個別費用與收款分開管理':kind==='product'?'購買登記扣庫存 · 收款不重複扣庫存':kind==='light'?'點燈登記占燈位 · 未付款也可輸出字卡':'建立日期與實際收付款日期分開','<button class="btn primary" onclick="openOrder(\''+kind+'\')">'+icon('plus')+'新增'+(kind==='expense'?'支出':'登記')+'</button>')+'<div class="cards">'+stat('有效登記',os.length+' 筆','取消紀錄另留存','book')+stat('應收／應付總額',money(sum),'逐筆實際費用加總')+stat(kind==='expense'?'已付款':'已收款',money(collected),'有效收付款扣除退款','check','var(--green)')+stat(kind==='expense'?'待付款':'待收款',money(sum-collected),'免收費登記不產生收入','clock','var(--red)')+'</div>'+(['ritual','light','product'].includes(kind)?'<div class="panel"><div class="flex between"><h2>'+({ritual:'各項法會',light:'燈種與燈位',product:'商品項目'}[kind])+'</h2><button class="btn" onclick="openCatalog(\''+kind+'\')">新增項目</button></div>'+catalogRows(kind)+'</div>':'')+(kind==='ritual'?'':'<div class="toolbar"><input id="orderSearch" placeholder="搜尋姓名、項目、電話或編號…" oninput="filterOrders(this.value)"><select id="orderStatus" onchange="filterOrders(document.getElementById(\'orderSearch\').value)"><option value="all">全部有效登記</option><option value="unpaid">待收／待付</option><option value="paid">已收清／免收費</option><option value="cancelled">已取消</option></select></div><div id="orderTable">'+ordersTable(os)+'</div>')}
-function filterOrders(q){const status=$('orderStatus').value;const os=S.orders.filter(o=>o.kind===S.page&&(S.page!=='ritual'||!ritualRosterId||o.catalog_id===ritualRosterId)&&(status==='cancelled'?o.state==='cancelled':o.state!=='cancelled')&&[o.person_name,o.title,o.phone,o.record_no].some(v=>String(v||'').toLowerCase().includes(q.toLowerCase()))&&(status==='all'||status==='cancelled'||(status==='paid'?remaining(o)===0:remaining(o)>0)));$('orderTable').innerHTML=ordersTable(os)}
-function ordersTable(os){if(!os.length)return '<div class="panel">'+empty('尚無符合的登記','新增登記後，在該筆資料填入實際收付款。')+'</div>';return '<div class="tablewrap"><table><thead><tr><th>建立日期／登記編號</th><th>姓名</th><th>項目／數量</th><th class="money">應收／應付</th><th class="money">已收／已付</th><th>狀態</th><th>操作</th></tr></thead><tbody>'+os.slice().reverse().map(o=>'<tr><td>'+esc(o.created_date)+'<div class="small muted code">'+esc(o.record_no)+'</div></td><td><strong>'+esc(o.person_name)+'</strong><div class="muted">'+esc(o.phone||'')+'</div></td><td>'+esc(o.title)+(o.kind==='product'?' × '+o.quantity:'')+'<div class="muted">'+esc(o.payload?.position||docRow(o).service||'')+(o.kind==='light'&&o.inventory_state==='released'?' · 已結束':'')+'</div></td><td class="money">'+money(o.amount)+'</td><td class="money">'+money(paid(o))+'</td><td>'+badge(o)+'</td><td><button class="btn sm" onclick="viewOrder(\''+o.id+'\')">查看</button> '+(o.state!=='cancelled'?'<button class="btn sm" onclick="openOrder(\''+o.kind+'\',\''+o.id+'\')">編輯</button> <button class="btn sm" onclick="deleteOrder(\''+o.id+'\')">刪除</button> '+(remaining(o)>0?'<button class="btn sm soft" onclick="openPay(\''+o.id+'\')">'+(o.kind==='expense'?'付款':'收款')+'</button>':''):'')+'</td></tr>').join('')+'</tbody></table></div>'}
+function ordersPage(){if(S.page==='ritual'&&ritualRosterId)return ritualRosterPage();const kind=S.page,os=activeOrders().filter(o=>o.kind===kind),sum=os.reduce((s,o)=>s+Number(o.amount),0),collected=os.reduce((s,o)=>s+paid(o),0);return pageTitle(names[kind],kind==='ritual'?'法會日期、報名名單、個別費用與收款分開管理':kind==='product'?'一張購買單可加入多項商品，庫存依商品數量扣除':kind==='light'?'點燈登記占燈位 · 未付款也可輸出字卡':'建立日期與實際收付款日期分開','<button class="btn primary" onclick="openOrder(\''+kind+'\')">'+icon('plus')+'新增'+(kind==='expense'?'支出':kind==='product'?'購買單':'登記')+'</button>')+'<div class="cards">'+stat('有效登記',os.length+' 筆','取消紀錄另留存','book')+stat('應收／應付總額',money(sum),'逐筆實際費用加總')+stat(kind==='expense'?'已付款':'已收款',money(collected),'有效收付款扣除退款','check','var(--green)')+stat(kind==='expense'?'待付款':'待收款',money(sum-collected),'免收費登記不產生收入','clock','var(--red)')+'</div>'+(['ritual','light','product'].includes(kind)?'<div class="panel"><div class="flex between"><h2>'+({ritual:'各項法會',light:'燈種與燈位',product:'商品項目'}[kind])+'</h2><button class="btn" onclick="openCatalog(\''+kind+'\')">新增項目</button></div>'+catalogRows(kind)+'</div>':'')+(kind==='ritual'?'':'<div class="toolbar"><input id="orderSearch" placeholder="搜尋姓名、項目、電話或編號…" oninput="filterOrders(this.value)"><select id="orderStatus" onchange="filterOrders(document.getElementById(\'orderSearch\').value)"><option value="all">全部有效登記</option><option value="unpaid">待收／待付</option><option value="paid">已收清／免收費</option><option value="cancelled">已取消</option></select></div><div id="orderTable">'+ordersTable(os)+'</div>')}
+function filterOrders(q){const status=$('orderStatus').value;const os=S.orders.filter(o=>o.kind===S.page&&(S.page!=='ritual'||!ritualRosterId||o.catalog_id===ritualRosterId)&&(status==='cancelled'?o.state==='cancelled':o.state!=='cancelled')&&[o.person_name,o.title,o.phone,o.record_no,...(o.kind==='product'?productOrderLines(o).map(line=>line.title):[])].some(v=>String(v||'').toLowerCase().includes(q.toLowerCase()))&&(status==='all'||status==='cancelled'||(status==='paid'?remaining(o)===0:remaining(o)>0)));$('orderTable').innerHTML=ordersTable(os)}
+function ordersTable(os){if(!os.length)return '<div class="panel">'+empty('尚無符合的登記','新增登記後，在該筆資料填入實際收付款。')+'</div>';return '<div class="tablewrap"><table><thead><tr><th>建立日期／登記編號</th><th>姓名</th><th>項目／數量</th><th class="money">應收／應付</th><th class="money">已收／已付</th><th>狀態</th><th>操作</th></tr></thead><tbody>'+os.slice().reverse().map(o=>'<tr><td>'+esc(o.created_date)+'<div class="small muted code">'+esc(o.record_no)+'</div></td><td><strong>'+esc(o.person_name)+'</strong><div class="muted">'+esc(o.phone||'')+'</div></td><td>'+esc(o.title)+(o.kind==='product'?esc(productLineCaption(o)):'')+'<div class="muted">'+esc(o.payload?.position||docRow(o).service||'')+(o.kind==='light'&&o.inventory_state==='released'?' · 已結束':'')+'</div></td><td class="money">'+money(o.amount)+'</td><td class="money">'+money(paid(o))+'</td><td>'+badge(o)+'</td><td><button class="btn sm" onclick="viewOrder(\''+o.id+'\')">查看</button> '+(o.state!=='cancelled'?'<button class="btn sm" onclick="openOrder(\''+o.kind+'\',\''+o.id+'\')">編輯</button> <button class="btn sm" onclick="deleteOrder(\''+o.id+'\')">刪除</button> '+(remaining(o)>0?'<button class="btn sm soft" onclick="openPay(\''+o.id+'\')">'+(o.kind==='expense'?'付款':'收款')+'</button>':''):'')+'</td></tr>').join('')+'</tbody></table></div>'}
 function openOrderCore4(kind,id){if(!requireV2())return;const o=order(id)||{},p={...(o.payload||{})},cs=activeCatalog(kind);if(id&&kind==='ritual'){const c=S.catalog.find(c=>c.id===o.catalog_id);p.service_date=c?.service_date||p.service_date;p.lunar_date=c?.lunar_date||p.lunar_date}if(['product','light','ritual'].includes(kind)&&!cs.length){toast('請先新增'+kinds[kind]+'項目');openCatalog(kind);return}if(id&&o.state==='cancelled')return toast('此登記已取消，請另建新登記');requestOrder=uid();openModal((id?'編輯':'新增')+kinds[kind]+'登記','<div class="fields">'+(['product','light','ritual'].includes(kind)?selectField('選擇'+kinds[kind]+'項目 *','oCatalog',[['','請選擇'],...cs.map(c=>[c.id,c.title+(kind==='product'?' · 庫存 '+c.stock:kind==='light'?' · 空位 '+S.slots.filter(sl=>sl.catalog_id===c.id&&!sl.order_id).length:' · '+(c.service_date||''))])],o.catalog_id||'',true):'')+field('項目名稱 *','oTitle',o.title,'text',true)+selectField('帶入名冊（可自行填寫）','oPerson',[['','自行輸入姓名'],...S.devotees.filter(x=>!x.archived).map(d=>['devotees:'+d.id,'信徒 · '+d.name+' '+(d.phone||'')]),...S.disciples.filter(x=>!x.archived).map(d=>['disciples:'+d.id,'弟子 · '+d.name+' '+(d.phone||'')])],p.person_type&&o.person_id?p.person_type+':'+o.person_id:'',true)+field(kind==='expense'?'受款人／廠商 *':'姓名 *','oName',o.person_name)+field('電話','oPhone',o.phone,'tel')+field('建立日期 *','oCreated',o.created_date||today(),'date')+(kind==='product'?field('購買數量 *','oQty',o.quantity||1,'number',false,'min="1" step="1" onchange="orderQuantityChanged()"')+field('登記單價','oUnitPrice',p.unit_price??0,'number',false,'min="0" step="1" onchange="orderQuantityChanged()"'):'')+field('本筆應收／應付金額 *','oAmount',o.amount??'','number',false,'min="0" step="1"')+field(kind==='ritual'?'法會國曆日期':'服務國曆日期','oService',p.service_date,'date')+(kind==='ritual'?field('法會農曆日期','oLunar',p.lunar_date,'text',false,'readonly'):kind==='light'?field('到期日期','oExpiry',p.expiry_date,'date')+selectField('燈位 *','oSlot',[['','自動分配空燈位'],...S.slots.filter(sl=>sl.catalog_id===o.catalog_id&&(!sl.order_id||sl.order_id===o.id)).sort(slotCompare52).map(sl=>[sl.id,sl.slot_no])],p.slot_id||'',true):'')+field('地址','oAddress',p.address,'text',true)+textField(kind==='ritual'?'個別疏文備註／祈願內容':'備註','oNote',p.note)+'</div><div class="banner" style="margin:18px 0 0">登記不自動入帳。'+(kind==='product'?'此登記會扣除購買數量；修改數量只調整差額。':kind==='light'?'此登記會占用燈位，不需要先付款才輸出字卡。':'儲存後再按收／付款，填入實際日期。')+' 0 元表示免收費。</div>','<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="saveOrder(\''+kind+'\',\''+(id||'')+'\')">儲存登記</button>');if(kind==='ritual')$('oService').readOnly=true;if(id&&$('oCatalog'))$('oCatalog').disabled=true;if(id&&$('oSlot'))$('oSlot').disabled=true;$('oPerson').onchange=()=>{const [type,pid]=$('oPerson').value.split(':'),d=S[type]?.find(x=>x.id===pid);if(d){$('oName').value=d.name;$('oPhone').value=d.phone||'';$('oAddress').value=d.address||'';if(type==='disciples'&&kind==='ritual')$('oAmount').value=0}};if($('oCatalog'))$('oCatalog').onchange=()=>{const c=S.catalog.find(x=>x.id===$('oCatalog').value);if(!c)return;$('oTitle').value=c.title;$('oAmount').value=c.price;$('oService').value=c.service_date||'';if($('oLunar'))$('oLunar').value=c.lunar_date||'';if(kind==='product'){$('oUnitPrice').value=c.price;orderQuantityChanged()}if(kind==='light')$('oSlot').innerHTML='<option value="">自動分配空燈位</option>'+S.slots.filter(sl=>sl.catalog_id===c.id&&!sl.order_id).sort(slotCompare52).map(sl=>'<option value="'+sl.id+'">'+esc(sl.slot_no)+'</option>').join('');if(kind==='ritual'&&$('oPerson').value.startsWith('disciples:'))$('oAmount').value=0}}
 function orderQuantityChanged(){const q=Number($('oQty').value),price=Number($('oUnitPrice').value);if(Number.isSafeInteger(q)&&q>0&&Number.isSafeInteger(price)&&price>=0)$('oAmount').value=q*price}
 function saveOrder(kind,id){if(busy)return;const amount=Number($('oAmount').value),qty=kind==='product'?Number($('oQty').value):1,cid=$('oCatalog')?.value||null,old=order(id),[type,pid]=$('oPerson').value.split(':');if(!$('oTitle').value.trim()||!$('oName').value.trim()||!$('oCreated').value)return toast('請填寫項目、姓名及建立日期');if($('oAmount').value===''||!Number.isSafeInteger(amount)||amount<0||amount>999999999999||!Number.isInteger(qty)||qty<1||qty>100000)return toast('請填寫有效金額與數量');if(['ritual','light','product'].includes(kind)&&!cid)return toast('請選擇項目');if(old&&paid(old)>amount)return toast('金額小於實收，請先更正或退款');const p={...(old?.payload||{}),person_type:type||'',catalog_id:cid||'',address:$('oAddress').value.trim(),service_date:$('oService').value,note:$('oNote').value.trim()};if(kind==='product')p.unit_price=Number($('oUnitPrice').value);if(kind==='ritual'){const c=S.catalog.find(c=>c.id===cid);p.service_date=c.service_date;p.lunar_date=c.lunar_date}if(kind==='light'){p.slot_id=$('oSlot').value;p.expiry_date=$('oExpiry').value;if(p.expiry_date&&p.service_date&&p.expiry_date<p.service_date)return toast('到期日期不可早於服務日期')}if(!id&&activeOrders().some(o=>o.kind===kind&&o.catalog_id===cid&&o.person_name===$('oName').value.trim()&&o.created_date===$('oCreated').value&&o.amount===amount&&o.quantity===qty)&&!duplicateAcknowledged5(JSON.stringify([kind,cid,$('oName').value.trim(),$('oCreated').value,amount,qty]),'已有同姓名、同項目、同日期與金額的登記。請核對是否另一筆實際服務。'))return;p.person_scope=scope4();p.person_ref=pid||'';p.bd_solar=$('oBirthSolar4')?.value||'';p.bd_lunar=$('oBirthLunar4')?.value||'';p.birth_hour=$('oBirthHour4')?.value||'';const chosen4=S[type]?.find(x=>String(x.id)===String(pid));p.zodiac=chosen4?.zodiac||'';p.birth_override={solar:!!chosen4&&p.bd_solar!==(chosen4.bd_solar||''),lunar:!!chosen4&&p.bd_lunar!==(chosen4.bd_lunar||''),hour:!!chosen4&&p.birth_hour!==(chosen4.birth_hour||'')};const keepIdentity4=id&&!pid&&old?.payload?.person_type&&$('oName').value.trim()===old.person_name;if(keepIdentity4){p.person_type=old.payload.person_type;p.person_ref=old.payload.person_ref||String(old.person_id||'');p.person_scope=old.payload.person_scope||scope4()}const data={id:id||'',kind,catalog_id:cid,title:$('oTitle').value.trim(),person_name:$('oName').value.trim(),person_id:pid||(keepIdentity4?old.person_id:null),phone:$('oPhone').value.trim(),amount,quantity:qty,created_date:$('oCreated').value,payload:p},request=requestOrder;runSave(async()=>{if(S.mode==='cloud'){await rpc('save_order',{p_data:data,p_request_id:request});await loadBusiness()}else await demoTransaction(()=>{if(!id&&S.orders.some(x=>x.request_id===request))return;const c=S.catalog.find(x=>x.id===cid);if(c&&c.state==='archived')throw Error('項目已刪除');if(old&&old.catalog_id!==cid)throw Error('既有登記不可更換項目');let slot;if(kind==='light'){if(old?.inventory_state==='released')throw Error('點燈已結束，請另建續燈');slot=old?S.slots.find(x=>x.order_id===id):S.slots.find(x=>x.catalog_id===cid&&!x.order_id&&(!p.slot_id||x.id===p.slot_id));if(!slot)throw Error('所選燈位已占用或沒有空位');p.slot_id=slot.id;p.position=slot.slot_no}if(kind==='product'){const diff=qty-(old?.quantity||0);if(c.stock<diff)throw Error('商品庫存不足');c.stock-=diff;if(diff)S.moves.push({id:uid(),catalog_id:cid,order_id:id||'',quantity:-diff,movement_type:id?'correction':'sale',movement_date:today(),note:'登記數量異動',status:'active',created_at:new Date().toISOString()})}const rid=id||uid();upsertLocal('orders',{...old,...data,id:rid,payload:p,request_id:old?.request_id||request,state:'active',revision:(old?.revision||0)+1,inventory_state:['product','light'].includes(kind)?'reserved':'none',record_no:old?.record_no||'O'+today().replaceAll('-','')+'-'+rid.replaceAll('-','').toUpperCase(),created_at:old?.created_at||new Date().toISOString()});if(slot)slot.order_id=rid;S.documents.filter(d=>d.order_id===rid).forEach(d=>{d.status='reprint';d.printed_at=null})})})}
-function viewOrder(id){const o=order(id);if(!o)return;const ps=S.payments.filter(p=>p.order_id===id);openModal(kinds[o.kind]+'登記｜'+o.person_name,'<div class="detailgrid">'+[['登記編號',o.record_no],['項目',o.title],['建立日期',o.created_date],['服務／法會日期',docRow(o).service],['法會農曆／燈位',docRow(o).service_lunar||o.payload?.position],['數量',o.quantity||1],['應收／應付',money(o.amount)],['已收／已付',money(paid(o))],['電話',o.phone],['備註',o.payload?.note]].map(([k,v])=>'<div><div class="key">'+k+'</div><div class="val">'+esc(v||'—')+'</div></div>').join('')+'</div><div class="rule"></div><h3>收付款紀錄（含撤銷、更正留痕）</h3>'+paymentTable(ps,true),o.state==='cancelled'?'<button class="btn" onclick="closeModal()">關閉</button>':'<button class="btn danger" onclick="deleteOrder(\''+id+'\')">刪除／取消登記</button><button class="btn" onclick="openOrder(\''+o.kind+'\',\''+id+'\')">編輯</button>'+(remaining(o)>0?'<button class="btn primary" onclick="openPay(\''+id+'\')">'+(o.kind==='expense'?'付款':'收款')+'</button>':'<button class="btn" onclick="closeModal()">關閉</button>'))}
-function confirmCancelOrder41(id){const o=order(id);if(!o||o.state==='cancelled')return;if(paid(o)!==0)return toast('請先退回款項或撤銷輸入錯誤的收付款，再取消登記');runSave(async()=>{if(S.mode==='cloud'){await rpc('cancel_order',{p_id:id});await loadBusiness()}else await demoTransaction(()=>{if(o.state==='cancelled')return;if(o.kind==='product'&&o.inventory_state==='reserved'){S.catalog.find(c=>c.id===o.catalog_id).stock+=o.quantity;S.moves.push({id:uid(),catalog_id:o.catalog_id,order_id:id,quantity:o.quantity,movement_type:'cancel',movement_date:today(),note:'取消購買／庫存退回',status:'active',created_at:new Date().toISOString()})}if(o.kind==='light')S.slots.filter(sl=>sl.order_id===id).forEach(sl=>sl.order_id=null);o.state='cancelled';if(o.inventory_state==='reserved')o.inventory_state='released'})})}
+function viewOrder(id){const o=order(id);if(!o)return;const ps=S.payments.filter(p=>p.order_id===id);openModal((o.kind==='product'?'購買單':kinds[o.kind]+'登記')+'｜'+o.person_name,'<div class="detailgrid">'+[['登記編號',o.record_no],['項目',o.title],['建立日期',o.created_date],['服務／法會日期',docRow(o).service],['法會農曆／燈位',docRow(o).service_lunar||o.payload?.position],['數量',o.quantity||1],['應收／應付',money(o.amount)],['已收／已付',money(paid(o))],['電話',o.phone],['備註',o.payload?.note]].filter(([label])=>o.kind!=='product'||!['數量','法會農曆／燈位'].includes(label)).map(([k,v])=>'<div><div class="key">'+k+'</div><div class="val">'+esc(v||'—')+'</div></div>').join('')+'</div>'+(o.kind==='product'?productOrderDetail(o):'')+'<div class="rule"></div><h3>收付款紀錄（含撤銷、更正留痕）</h3>'+paymentTable(ps,true),o.state==='cancelled'?'<button class="btn" onclick="closeModal()">關閉</button>':'<button class="btn danger" onclick="deleteOrder(\''+id+'\')">刪除／取消登記</button><button class="btn" onclick="openOrder(\''+o.kind+'\',\''+id+'\')">編輯</button>'+(remaining(o)>0?'<button class="btn primary" onclick="openPay(\''+id+'\')">'+(o.kind==='expense'?'付款':'收款')+'</button>':'<button class="btn" onclick="closeModal()">關閉</button>'))}
+function confirmCancelOrder41(id){const o=order(id);if(o?.kind==='product')return cancelProductOrder(id);if(!o||o.state==='cancelled')return;if(paid(o)!==0)return toast('請先退回款項或撤銷輸入錯誤的收付款，再取消登記');runSave(async()=>{if(S.mode==='cloud'){await rpc('cancel_order',{p_id:id});await loadBusiness()}else await demoTransaction(()=>{if(o.state==='cancelled')return;if(o.kind==='product'&&o.inventory_state==='reserved'){S.catalog.find(c=>c.id===o.catalog_id).stock+=o.quantity;S.moves.push({id:uid(),catalog_id:o.catalog_id,order_id:id,quantity:o.quantity,movement_type:'cancel',movement_date:today(),note:'取消購買／庫存退回',status:'active',created_at:new Date().toISOString()})}if(o.kind==='light')S.slots.filter(sl=>sl.order_id===id).forEach(sl=>sl.order_id=null);o.state='cancelled';if(o.inventory_state==='reserved')o.inventory_state='released'})})}
 let correctingPayment=null;
 function openPay(id,paymentId){if(!requireV2())return;const o=order(id),p=S.payments.find(x=>x.id===paymentId);if(!o||o.state==='cancelled'||(!p&&remaining(o)<=0))return toast('此登記已取消、已收清或免收費');if(p&&(p.status!=='active'||p.amount<=0))return toast('此紀錄不可更正');if(p&&activePayments().some(r=>r.refund_of===p.id))return toast('原款已有退款，請先處理退款紀錄');paymentRequest=uid();correctingPayment=paymentId||null;openModal((p?'更正':'登記')+(o.kind==='expense'?'付款':'收款')+'｜'+o.person_name,'<div class="banner">'+esc(o.title)+' · '+(p?'更正會保留原紀錄，原款不再計入報表。':'待收／待付 '+money(remaining(o)))+'</div><div class="fields">'+field('實際收付款日期 *','payDate',p?.payment_date||today(),'date')+field('本次金額 *','payAmount',p?.amount||remaining(o),'number',false,'min="1" step="1"')+selectField('付款方式','payMethod',[['cash','現金'],['transfer','轉帳'],['card','刷卡'],['other','其他']],p?.method||'cash')+field('文件抬頭 *','payName',p?.document_name||o.person_name)+field('經辦人姓名','payHandler41',p?.handled_by||localStorage.getItem('xuanyun-handler41')||'')+field('會計','payAccountant41',p?.accountant||'張綺庭')+textField(p?'更正原因 *':'收付款備註','payNote',p?'':p?.note||'')+'</div><p class="muted" style="margin-top:14px">以實際收到／付出款項的日期計入月收支。不是報名日期，也不會使用重新整理當天的日期。</p>','<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="savePayment(\''+id+'\')">'+(p?'確認更正':'確認'+(o.kind==='expense'?'付款':'收款'))+'</button>')}
 function savePayment(id){if(busy)return;const amount=Number($('payAmount').value),date=$('payDate').value,o=order(id),old=S.payments.find(x=>x.id===correctingPayment),max=remaining(o)+(old?.amount||0),note=$('payNote').value.trim();if(!date||date>today())return toast('請填寫已發生的實際收付款日期');if($('payAmount').value===''||!Number.isSafeInteger(amount)||amount<=0||amount>max)return toast('金額須為正整數，且不可超過本筆應收／應付');if(!$('payName').value.trim()||(old&&!note))return toast('請填寫抬頭及更正原因');if(!old&&activePayments().some(p=>p.order_id===id&&p.amount===amount&&p.payment_date===date)&&!duplicateAcknowledged5(JSON.stringify([id,amount,date]),'同一登記已有相同日期及金額的收款。請確認是另一筆實際收到的款項。'))return;const args={p_order_id:id,p_amount:amount,p_date:date,p_method:$('payMethod').value,p_document_name:$('payName').value.trim(),p_note:note,p_request_id:paymentRequest,p_replaces_id:correctingPayment,p_handler:$('payHandler41').value.trim(),p_accountant:$('payAccountant41').value.trim()||'張綺庭'},request=paymentRequest;runSave(async()=>{if(S.mode==='cloud'){await rpc('record_payment',args);await loadBusiness()}else await demoTransaction(()=>{const exists=S.payments.find(p=>p.request_id===request);if(exists)return;if(o.state==='cancelled')throw Error('登記已取消');if(old){if(old.status!=='active')throw Error('原款已更正');old.status='superseded'}if(amount>remaining(o))throw Error('超過未收金額');S.payments.push({id:uid(),request_id:request,order_id:id,amount,payment_date:date,method:args.p_method,document_name:args.p_document_name,item_title:o.title,order_kind:o.kind,address:o.payload?.address||'',note,handled_by:args.p_handler,accountant:args.p_accountant,document_no:nextDocumentNo41(date,o.kind==='expense'?'E':'R'),receipt_no:(S.settings.receipt_prefix||'R')+date.replaceAll('-','')+'-'+request.replaceAll('-','').toUpperCase(),created_at:new Date().toISOString(),status:'active',replaces_id:correctingPayment})});localStorage.setItem('xuanyun-handler41',args.p_handler);paymentRequest=null;correctingPayment=null;setTimeout(()=>{const p=S.payments.find(p=>p.request_id===request);if(p&&o.kind!=='expense')showDocument(p.id,'thanks')},50)})}
@@ -830,8 +830,8 @@ function paymentTable(ps){if(!ps.length)return empty('尚無收付款紀錄','�
 let financeHistory=false;
 function financePage(){const ps=activePayments().filter(p=>p.payment_date.startsWith(financeMonth)),inc=ps.reduce((s,p)=>s+Math.max(signed(p),0),0),out=ps.reduce((s,p)=>s+Math.max(-signed(p),0),0),shown=(financeHistory?S.payments:activePayments()).filter(p=>p.payment_date.startsWith(financeMonth));return pageTitle('收支總覽','按實際日期彙總有效收付款 · 撤銷／更正舊款不計入','<button class="btn" onclick="exportFinance()">匯出收支 CSV</button>')+'<div class="toolbar"><label for="financeMonth">收支月份</label><input type="month" id="financeMonth" value="'+financeMonth+'" style="flex:none;width:180px" onchange="financeMonth=this.value||today().slice(0,7);render()"><button class="btn" onclick="financeHistory=!financeHistory;render()">'+(financeHistory?'只看有效紀錄':'包含撤銷／更正留痕')+'</button></div><div class="cards">'+stat('本月收入',money(inc),'包含支出退回','chart','var(--green)')+stat('本月支出',money(out),'包含收入退款','wallet','var(--red)')+stat('本月結餘',money(inc-out),'實際收入 − 實際支出')+stat('有效收付款',ps.length+' 筆','不包含撤銷與被更正款','book','var(--blue)')+'</div><div class="twocol"><div class="panel"><h2>分類淨額</h2>'+Object.entries(kinds).map(([k,t])=>'<div class="kv"><span>'+t+'</span><strong>'+money(ps.filter(p=>(p.order_kind||order(p.order_id)?.kind)===k).reduce((s,p)=>s+signed(p),0))+'</strong></div>').join('')+'</div><div class="panel"><h2>尚未收清</h2>'+Object.entries(kinds).filter(([k])=>k!=='expense').map(([k,t])=>'<div class="kv"><span>'+t+'</span><strong>'+money(activeOrders().filter(o=>o.kind===k).reduce((s,o)=>s+remaining(o),0))+'</strong></div>').join('')+'<p class="muted" style="margin-top:12px">待收款不列入收入，也不使用法會日期代替收款日期。</p></div></div><h2>收支明細</h2>'+paymentTable(shown.slice().reverse())}
 function exportFinance(){csvDownload(['收付款ID','文件編號','實際日期','類別','項目','抬頭','收支金額','付款方式','退款原款ID','更正原款ID','備註'],activePayments().filter(p=>p.payment_date.startsWith(financeMonth)).map(p=>[p.id,documentNo41(p),p.payment_date,kinds[p.order_kind],p.item_title,p.document_name,signed(p),p.method,p.refund_of,p.replaces_id,p.note]),'宮務收支_'+financeMonth+'.csv')}
-function stockPage(){const cs=activeCatalog('product');return pageTitle('商品進貨與庫存','購買扣庫存、進貨增加庫存；取消購買退回數量','<button class="btn primary" onclick="openStockReceipt()">新增進貨</button>')+'<div class="panel"><h2>現有庫存</h2>'+catalogRows('product')+'</div><div class="panel"><h2>庫存異動紀錄</h2>'+(S.moves.length?'<div class="tablewrap" style="margin-top:15px"><table><thead><tr><th>日期</th><th>商品</th><th>異動</th><th class="money">數量</th><th>備註</th><th>操作</th></tr></thead><tbody>'+S.moves.slice().reverse().map(m=>'<tr><td>'+esc(m.movement_date)+'</td><td>'+esc(S.catalog.find(c=>c.id===m.catalog_id)?.title||'')+'</td><td>'+esc({opening:'期初庫存',receipt:'進貨',sale:'購買',correction:'購買數量更正',cancel:'取消購買／退回庫存'}[m.movement_type])+(m.status==='cancelled'?' · 已撤銷':'')+'</td><td class="money">'+(m.quantity>0?'＋':'')+m.quantity+'</td><td>'+esc(m.note||'')+'</td><td>'+(m.movement_type==='receipt'&&m.status!=='cancelled'?'<button class="btn sm" onclick="openStockReceipt(\''+m.id+'\')">編輯</button> <button class="btn sm" onclick="deleteStockReceipt(\''+m.id+'\')">刪除</button>':'<span class="muted">'+(m.order_id?'由購買登記連動':'留存異動')+'</span>')+'</td></tr>').join('')+'</tbody></table></div>':empty('尚無庫存異動','新增商品期初數量，或建立進貨。','gift'))+'</div>'}
-function openStockReceipt(id){if(!requireV2())return;const m=S.moves.find(x=>x.id===id),cs=activeCatalog('product');if(!cs.length)return toast('請先新增商品項目');requestStock=uid();openModal(id?'編輯進貨':'新增進貨','<div class="fields">'+selectField('商品 *','sCatalog',cs.map(c=>[c.id,c.title+' · 庫存 '+c.stock]),m?.catalog_id||cs[0].id,true)+field('進貨日期 *','sDate',m?.movement_date||today(),'date')+field('進貨數量 *','sQty',m?.quantity||1,'number',false,'min="1" step="1"')+textField('進貨備註','sNote',m?.note||'')+'</div><p class="muted" style="margin-top:15px">進貨只改變庫存。進貨付款請另外在支出管理登記，避免把備貨等同付款。</p>','<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="saveStockReceipt(\''+(id||'')+'\')">儲存進貨</button>');if(id)$('sCatalog').disabled=true}
+function stockPage(){return pageTitle('商品進出庫','購買扣庫存、進貨增加庫存；取消購買退回數量','<button class="btn primary" onclick="openStockReceipt()">新增進貨</button>')+'<div class="panel"><h2>現有庫存</h2>'+catalogRows('product')+'</div><div class="panel"><h2>庫存異動紀錄</h2>'+(S.moves.length?'<div class="tablewrap" style="margin-top:15px"><table><thead><tr><th>日期</th><th>商品</th><th>異動</th><th class="money">數量</th><th>來源購買單號</th><th>備註</th><th>操作</th></tr></thead><tbody>'+S.moves.slice().reverse().map(m=>'<tr><td>'+esc(m.movement_date)+'</td><td>'+esc(S.catalog.find(c=>c.id===m.catalog_id)?.title||'')+'</td><td>'+esc({opening:'期初庫存',receipt:'進貨',sale:'購買',correction:'購買數量更正',cancel:'取消購買／退回庫存'}[m.movement_type])+(m.status==='cancelled'?' · 已撤銷':'')+'</td><td class="money">'+(m.quantity>0?'＋':'')+esc(m.quantity)+'</td><td>'+stockPurchaseLink(m)+'</td><td>'+esc(m.note||'')+'</td><td>'+(m.movement_type==='receipt'&&m.status!=='cancelled'?'<button class="btn sm" onclick="openStockReceipt(\''+m.id+'\')">編輯</button> <button class="btn sm" onclick="deleteStockReceipt(\''+m.id+'\')">刪除</button>':'<span class="muted">留存異動</span>')+'</td></tr>').join('')+'</tbody></table></div>':empty('尚無庫存異動','新增商品期初數量，或建立進貨。','gift'))+'</div>'}
+function openStockReceipt(id){if(!id)return openProductBatchReceipt();if(!requireV2())return;const m=S.moves.find(x=>x.id===id),cs=activeCatalog('product');if(!cs.length)return toast('請先新增商品項目');requestStock=uid();openModal(id?'編輯進貨':'新增進貨','<div class="fields">'+selectField('商品 *','sCatalog',cs.map(c=>[c.id,c.title+' · 庫存 '+c.stock]),m?.catalog_id||cs[0].id,true)+field('進貨日期 *','sDate',m?.movement_date||today(),'date')+field('進貨數量 *','sQty',m?.quantity||1,'number',false,'min="1" step="1"')+textField('進貨備註','sNote',m?.note||'')+'</div><p class="muted" style="margin-top:15px">進貨只改變庫存。進貨付款請另外在支出管理登記，避免把備貨等同付款。</p>','<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="saveStockReceipt(\''+(id||'')+'\')">儲存進貨</button>');if(id)$('sCatalog').disabled=true}
 function saveStockReceipt(id){if(busy)return;const q=Number($('sQty').value),date=$('sDate').value,cid=$('sCatalog').value,note=$('sNote').value.trim(),request=requestStock;if(!Number.isInteger(q)||q<=0||!date||date>today())return toast('請填有效的進貨數量及日期');runSave(async()=>{if(S.mode==='cloud'){await rpc(id?'edit_receipt':'stock_receipt',id?{p_id:id,p_quantity:q,p_date:date,p_note:note,p_delete:false}:{p_catalog_id:cid,p_quantity:q,p_date:date,p_note:note,p_request_id:request});await loadBusiness()}else await demoTransaction(()=>{const c=S.catalog.find(c=>c.id===cid),m=S.moves.find(m=>m.id===id);if(!id&&S.moves.some(m=>m.request_id===request))return;const diff=q-(m?.quantity||0);if(c.stock+diff<0)throw Error('庫存已售出，不能減少此進貨');c.stock+=diff;upsertLocal('moves',{...m,id:id||uid(),catalog_id:cid,quantity:q,movement_date:date,movement_type:'receipt',note,status:'active',request_id:m?.request_id||request,created_at:m?.created_at||new Date().toISOString()})})})}
 function confirmStockVoid41(id){if(busy)return;const m=S.moves.find(x=>x.id===id);runSave(async()=>{if(S.mode==='cloud'){await rpc('edit_receipt',{p_id:id,p_quantity:m.quantity,p_date:m.movement_date,p_note:'撤銷進貨',p_delete:true});await loadBusiness()}else await demoTransaction(()=>{if(m.status==='cancelled')return;const c=S.catalog.find(c=>c.id===m.catalog_id);if(c.stock<m.quantity)throw Error('庫存不足，無法撤銷進貨');c.stock-=m.quantity;m.status='cancelled'})})}
 let slotFilter='all';
@@ -941,7 +941,7 @@ function pickFamily4(type,id){familyContext4.rightType=type;familyContext4.right
 async function storeFamily4(at,aid,bt,bid,rel,reverse,state='active'){const data={scope:scope4(),a_type:at,a_id:String(aid),b_type:bt,b_id:String(bid),relation_b_to_a:rel,relation_a_to_b:reverse,state};if(S.mode==='cloud'){await rpc('set_family',{p_data:data});S.familyLinks=await allRows('xuanyun_v4_family_links')}else{const key=pairKey4(at,aid,bt,bid),old=S.familyLinks.find(r=>r.scope===scope4()&&pairKey4(r.a_type,r.a_id,r.b_type,r.b_id)===key);upsertLocal('familyLinks',{...data,id:old?.id||uid(),created_at:old?.created_at||new Date().toISOString()});saveLocal()}}
 function newFamilyPerson4(){pendingFamily4={...familyContext4};openPerson('devotees')}
 function saveFamily(){const c=familyContext4;if(!c.rightId)return toast('請先搜尋並選取家人');const rel=$('fRel').value,reverse=$('fReverse4').value.trim();if(!reverse)return toast('請填寫反向關係');runSave(()=>storeFamily4(c.type,c.id,c.rightType,c.rightId,rel,reverse))}
-function openOrder(kind,id){openOrderCore4(kind,id);if(!$('oPerson'))return;$('oPerson').parentElement.style.display='none';const input=document.createElement('input'),old=$('oPerson');input.type='hidden';input.id='oPerson';input.value=old.value;input.onchange=old.onchange;old.replaceWith(input);const block=document.createElement('div');block.className='lookupBlock';block.innerHTML='<div class="banner"><strong>快速帶入：</strong>輸入姓名或電話搜尋信徒／弟子，選取後帶入農曆生日、時辰與地址。</div><label for="registrationSearch4">搜尋已登錄信徒／弟子</label><div class="searchbar">'+icon('search')+'<input id="registrationSearch4" placeholder="輸入姓名或電話…" oninput="registrationLookup4(this.value)" onkeydown="lookupKeys4(event)"></div><div id="registrationResults4" class="lookupResults" role="listbox"></div><div id="pickedPerson4" class="selectedPerson"></div>';$('modalBody').prepend(block);const p=order(id)?.payload||{},fields=document.createElement('div');fields.className='fields birthFields';fields.innerHTML=field('國曆生日','oBirthSolar4',p.bd_solar||'','date')+field('農曆生日（辦燈／疏文用）','oBirthLunar4',p.bd_lunar||'')+selectField('出生時辰','oBirthHour4',[['','未填'],...HOURS4.map(x=>[x,x]),...(p.birth_hour&&!HOURS4.includes(p.birth_hour)?[[p.birth_hour,p.birth_hour]]:[])],p.birth_hour||'');$('modalBody').querySelector('.fields').insertBefore(fields,$('oCreated').parentElement);const value=input.value;if(value){const [type,pid]=value.split(':');pickRegistration4(type,pid,false)}$('oName').addEventListener('input',()=>{const [type,pid]=input.value.split(':'),p=S[type]?.find(p=>String(p.id)===String(pid));if(p&&$('oName').value.trim()!==p.name){input.value='';$('pickedPerson4').textContent='自行填寫，未連結名冊';for(const id of ['oBirthSolar4','oBirthLunar4','oBirthHour4'])$(id).value=''}});if(!id&&$('oCatalog')&&activeCatalog(kind).length===1){$('oCatalog').value=activeCatalog(kind)[0].id;$('oCatalog').onchange?.()}$('registrationSearch4').focus()}
+function openOrder(kind,id){if(kind==='product')return openProductOrder(id);openOrderCore4(kind,id);if(!$('oPerson'))return;$('oPerson').parentElement.style.display='none';const input=document.createElement('input'),old=$('oPerson');input.type='hidden';input.id='oPerson';input.value=old.value;input.onchange=old.onchange;old.replaceWith(input);const block=document.createElement('div');block.className='lookupBlock';block.innerHTML='<div class="banner"><strong>快速帶入：</strong>輸入姓名或電話搜尋信徒／弟子，選取後帶入農曆生日、時辰與地址。</div><label for="registrationSearch4">搜尋已登錄信徒／弟子</label><div class="searchbar">'+icon('search')+'<input id="registrationSearch4" placeholder="輸入姓名或電話…" oninput="registrationLookup4(this.value)" onkeydown="lookupKeys4(event)"></div><div id="registrationResults4" class="lookupResults" role="listbox"></div><div id="pickedPerson4" class="selectedPerson"></div>';$('modalBody').prepend(block);const p=order(id)?.payload||{},fields=document.createElement('div');fields.className='fields birthFields';fields.innerHTML=field('國曆生日','oBirthSolar4',p.bd_solar||'','date')+field('農曆生日（辦燈／疏文用）','oBirthLunar4',p.bd_lunar||'')+selectField('出生時辰','oBirthHour4',[['','未填'],...HOURS4.map(x=>[x,x]),...(p.birth_hour&&!HOURS4.includes(p.birth_hour)?[[p.birth_hour,p.birth_hour]]:[])],p.birth_hour||'');$('modalBody').querySelector('.fields').insertBefore(fields,$('oCreated').parentElement);const value=input.value;if(value){const [type,pid]=value.split(':');pickRegistration4(type,pid,false)}$('oName').addEventListener('input',()=>{const [type,pid]=input.value.split(':'),p=S[type]?.find(p=>String(p.id)===String(pid));if(p&&$('oName').value.trim()!==p.name){input.value='';$('pickedPerson4').textContent='自行填寫，未連結名冊';for(const id of ['oBirthSolar4','oBirthLunar4','oBirthHour4'])$(id).value=''}});if(!id&&$('oCatalog')&&activeCatalog(kind).length===1){$('oCatalog').value=activeCatalog(kind)[0].id;$('oCatalog').onchange?.()}$('registrationSearch4').focus()}
 let lookupIndex4=-1;
 function registrationLookup4(q){lookupIndex4=-1;const ps=findPeople4(q);$('registrationResults4').innerHTML=ps.map(p=>'<button class="searchresult" type="button" role="option" data-type="'+p.type+'" data-id="'+p.id+'" onclick="pickRegistration4(\''+p.type+'\',\''+p.id+'\')"><span class="chip '+(p.type==='disciples'?'orange':'blue')+'">'+(p.type==='devotees'?'信徒':'弟子')+'</span><strong>'+esc(p.name)+'</strong><span>'+esc(p.phone||'')+' · '+esc(p.bd_lunar||'未填農曆生日')+'</span></button>').join('')+(q&&!ps.length?'<p class="lookupEmpty">'+(S.mode==='cloud'&&!S.ready?'舊名冊尚未完成登入／載入，請先回連線設定登入。':'查無符合資料，可改用電話，或自行填寫本次登記。')+'</p>':'')}
 function lookupKeys4(e){const buttons=[...$('registrationResults4').querySelectorAll('button')];if(!buttons.length)return;if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();lookupIndex4=(lookupIndex4+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons.forEach((b,i)=>{b.classList.toggle('keyboardActive',i===lookupIndex4);b.setAttribute('aria-selected',String(i===lookupIndex4))});buttons[lookupIndex4].scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){e.preventDefault();buttons[Math.max(lookupIndex4,0)].click()}}
@@ -1031,6 +1031,395 @@ async function outputPaper52(id,kind,pdf){if(paperBusy52||busy)return;paperBusy5
 applyBrand();
 
 function lampFieldSettings52(){return '<details class="panel"><summary>CSV 欄位設定（選取匯出使用）</summary><div class="toolbar" style="margin-top:12px"><button type="button" class="btn soft" onclick="setCsvFieldsSelected(this,true)">全選</button><button type="button" class="btn" onclick="setCsvFieldsSelected(this,false)">取消全選</button></div><div class="checks">'+DOC_FIELDS.filter(([v])=>!['prayer','service_lunar'].includes(v)).map(([v,t])=>'<label><input type="checkbox" value="'+v+'" '+((docFields.includes(v)||(docFields.includes('lunar')&&['lunar_year','lunar_month','lunar_day'].includes(v)))?'checked':'')+' onchange="selectDocField(this)"> '+t+'</label>').join('')+'</div></details>'}
+
+const productAmountLimit=999999999999;
+const productQuantityLimit=100000;
+let productDraft=null;
+
+function productCatalog(id){
+  return S.catalog.find(c=>c.id===id&&c.kind==='product');
+}
+
+function productOrderLines(o){
+  if(Array.isArray(o?.payload?.product_lines))return o.payload.product_lines;
+  if(!o?.catalog_id)return [];
+  const quantity=Number(o.quantity||1);
+  return [{
+    catalog_id:o.catalog_id,
+    title:productCatalog(o.catalog_id)?.title||o.title,
+    quantity,
+    unit_price:Number(o.payload?.unit_price??Math.floor(Number(o.amount||0)/quantity))
+  }];
+}
+
+function productLinesTotal(lines){
+  return lines.reduce((sum,line)=>sum+Number(line.quantity)*Number(line.unit_price),0);
+}
+
+function productLineCaption(o){
+  const lines=productOrderLines(o);
+  const units=lines.reduce((sum,line)=>sum+Number(line.quantity),0);
+  return lines.length>1?' · '+lines.length+' 項／'+units+' 件':' × '+(units||o.quantity||1);
+}
+
+function productOrderDetail(o){
+  const lines=productOrderLines(o);
+  if(!lines.length)return '';
+  const subtotal=productLinesTotal(lines);
+  const adjustment=Number(o.amount)-subtotal;
+  return '<div class="rule"></div><h3>商品明細</h3><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>商品</th><th>數量</th><th class="money">單價</th><th class="money">小計</th></tr></thead><tbody>'+
+    lines.map(line=>'<tr><td>'+esc(line.title||productCatalog(line.catalog_id)?.title||line.catalog_id)+'</td><td>'+esc(line.quantity)+'</td><td class="money">'+money(line.unit_price)+'</td><td class="money">'+money(line.quantity*line.unit_price)+'</td></tr>').join('')+
+    '</tbody></table></div><div class="detailgrid" style="margin-top:12px"><div><div class="key">商品小計合計</div><div class="val">'+money(subtotal)+'</div></div>'+
+    '<div><div class="key">整單加減金額</div><div class="val">'+(adjustment>0?'＋':'')+money(adjustment)+'</div></div>'+
+    '<div><div class="key">最後應收金額</div><div class="val">'+money(o.amount)+'</div></div></div>'+
+    (o.payload?.price_note?'<p style="margin-top:12px"><strong>整單價格備註</strong> '+esc(o.payload.price_note)+'</p>':'');
+}
+
+function productEntryMarkup(){
+  return '<div class="rule"></div><div class="flex wrap between"><h3>商品明細</h3><button type="button" class="btn" id="productPickerButton" aria-expanded="false" aria-controls="productPicker" onclick="toggleProductPicker()">選擇商品</button></div>'+
+    '<section id="productPicker" hidden style="margin-top:12px"><div class="panel">'+field('搜尋商品','productQuery','','search',true,'oninput="renderProductPicker()"')+
+    '<div class="flex wrap" style="margin:12px 0"><button class="btn sm" onclick="selectFilteredProducts(true)">全選目前篩選結果</button><button class="btn sm" onclick="selectFilteredProducts(false)">取消全選</button></div>'+
+    '<div id="productOptions" class="checks" style="max-height:225px;overflow:auto"></div><div class="flex wrap between" style="margin-top:12px">'+
+    '<span id="productSelectionCount" aria-live="polite"></span><button class="btn primary" id="productAddSelected" onclick="addSelectedProducts()">加入已選商品</button></div></div></section>'+
+    '<div id="productEntryLines" style="margin-top:12px"></div>';
+}
+
+function openProductOrder(id){
+  if(!requireV2())return;
+  const o=order(id);
+  if(id&&(!o||o.kind!=='product'||o.state==='cancelled'))return toast('此購買單已取消或不存在');
+  if(!o&&!activeCatalog('product').length){openCatalog('product');return}
+  const p=o?.payload||{};
+  const lines=productOrderLines(o).map(line=>({...line}));
+  const initialSubtotal=productLinesTotal(lines);
+  productDraft={type:'order',id:o?.id||'',revision:o?.revision??null,request:uid(),lines,selected:new Set()};
+  const totalOverride=o&&Number(o.amount)!==initialSubtotal?o.amount:'';
+  openModal(id?'編輯購買單':'新增購買單',
+    '<div class="fields">'+
+    '<div class="field full lookupBlock"><label for="registrationSearch4">搜尋已登錄信徒／弟子</label><div class="searchbar">'+icon('search')+
+    '<input id="registrationSearch4" placeholder="輸入姓名或電話…" oninput="registrationLookup4(this.value)" onkeydown="lookupKeys4(event)"></div>'+
+    '<div id="registrationResults4" class="lookupResults" role="listbox"></div><div id="pickedPerson4" class="selectedPerson"></div></div>'+
+    '<input type="hidden" id="oPerson">'+
+    field('購買人 *','productBuyer',o?.person_name)+field('電話','productPhone',o?.phone,'tel')+
+    field('購買日期 *','productDate',o?.created_date||today(),'date')+field('服務國曆日期','productService',p.service_date,'date')+
+    field('訂單名稱','productTitle',o?.title)+field('地址','productAddress',p.address)+
+    field('國曆生日','oBirthSolar4',p.bd_solar||'','date')+field('農曆生日','oBirthLunar4',p.bd_lunar||'')+
+    selectField('出生時辰','oBirthHour4',[['','未填'],...HOURS4.map(hour=>[hour,hour]),
+      ...(p.birth_hour&&!HOURS4.includes(p.birth_hour)?[[p.birth_hour,p.birth_hour]]:[])],p.birth_hour||'')+
+    textField('備註','productNote',p.note)+'</div>'+
+    productEntryMarkup()+
+    '<div class="rule"></div><div class="fields">'+
+    field('整單成交價（留空依商品合計）','productFinal',totalOverride,'number',false,'min="0" step="1" oninput="renderProductTotals()"')+
+    textField('整單價格備註','productPriceNote',p.price_note,false)+'</div>'+
+    '<div class="detailgrid" style="margin-top:12px" aria-live="polite"><div><div class="key">商品小計合計</div><div class="val" id="productSubtotal"></div></div>'+
+    '<div><div class="key">整單加減金額</div><div class="val" id="productAdjustment"></div></div>'+
+    '<div><div class="key">最後應收金額</div><div class="val" id="productDue"></div></div></div>'+
+    '<div class="banner" style="margin-top:15px">儲存後依明細扣庫存。收到款項時，再向這張購買單登記實收。</div>',
+    '<button class="btn" onclick="closeModal()">返回</button><button class="btn primary" onclick="saveProductOrder()">儲存購買單</button>');
+  $('oPerson').onchange=()=>{
+    const [type,personId]=$('oPerson').value.split(':');
+    const person=S[type]?.find(p=>String(p.id)===personId);
+    if(!person)return;
+    $('productBuyer').value=person.name;
+    $('productPhone').value=person.phone||'';
+    $('productAddress').value=person.address||'';
+  };
+  if((!p.person_scope||p.person_scope===scope4())&&p.person_type&&(p.person_ref||o?.person_id)){
+    pickRegistration4(p.person_type,p.person_ref||o.person_id,false);
+  }
+  $('productBuyer').oninput=()=>{
+    const [type,personId]=$('oPerson').value.split(':');
+    const person=S[type]?.find(p=>String(p.id)===personId);
+    if(person&&$('productBuyer').value.trim()!==person.name){
+      $('oPerson').value='';
+      $('pickedPerson4').textContent='自行填寫，未連結名冊';
+      for(const fieldId of ['oBirthSolar4','oBirthLunar4','oBirthHour4'])$(fieldId).value='';
+    }
+  };
+  renderProductEntryLines();
+}
+
+function openProductBatchReceipt(){
+  if(!requireV2())return;
+  if(!activeCatalog('product').length)return toast('請先新增商品項目');
+  productDraft={type:'receipt',request:uid(),lines:[],selected:new Set()};
+  openModal('新增進貨','<div class="fields">'+
+    field('進貨日期 *','batchReceiptDate',today(),'date')+textField('進貨備註','batchReceiptNote')+'</div>'+
+    productEntryMarkup()+'<p class="muted" style="margin-top:15px">進貨付款請在支出管理登記。</p>',
+    '<button class="btn" onclick="closeModal()">返回</button><button class="btn primary" onclick="saveProductBatchReceipt()">儲存進貨</button>');
+  renderProductEntryLines();
+}
+
+function toggleProductPicker(){
+  if(busy)return;
+  const picker=$('productPicker');
+  picker.hidden=!picker.hidden;
+  $('productPickerButton').setAttribute('aria-expanded',String(!picker.hidden));
+  if(!picker.hidden){
+    renderProductPicker();
+    $('productQuery').focus();
+  }else $('productPickerButton').focus();
+}
+
+function filteredProductsForEntry(){
+  const query=$('productQuery').value.trim().toLowerCase();
+  const added=new Set(productDraft.lines.map(line=>line.catalog_id));
+  return activeCatalog('product').filter(c=>!added.has(c.id)&&String(c.title||'').toLowerCase().includes(query));
+}
+
+function renderProductPicker(){
+  $('productOptions').innerHTML=filteredProductsForEntry().map(c=>
+    '<label style="display:flex;align-items:center;gap:8px;padding:8px"><input type="checkbox" style="width:auto" value="'+esc(c.id)+'" onchange="toggleEntryProduct(this)"'+
+    (productDraft.selected.has(c.id)?' checked':'')+'> <span>'+esc(c.title)+' · 庫存 '+esc(c.stock)+'</span></label>'
+  ).join('')||'<p class="muted">沒有符合且尚未加入的商品。</p>';
+  renderProductSelectionCount();
+}
+
+function renderProductSelectionCount(){
+  $('productSelectionCount').textContent='已選 '+productDraft.selected.size+' 項';
+  $('productAddSelected').disabled=!productDraft.selected.size;
+}
+
+function toggleEntryProduct(input){
+  if(input.checked)productDraft.selected.add(input.value);
+  else productDraft.selected.delete(input.value);
+  renderProductSelectionCount();
+}
+
+function selectFilteredProducts(checked){
+  if(checked){
+    for(const product of filteredProductsForEntry())productDraft.selected.add(product.id);
+  }else productDraft.selected.clear();
+  renderProductPicker();
+}
+
+function addSelectedProducts(){
+  if(busy)return;
+  const added=new Set(productDraft.lines.map(line=>line.catalog_id));
+  for(const product of activeCatalog('product')){
+    if(productDraft.selected.has(product.id)&&!added.has(product.id)){
+      productDraft.lines.push({catalog_id:product.id,title:product.title,quantity:1,unit_price:Number(product.price||0)});
+    }
+  }
+  productDraft.selected.clear();
+  renderProductEntryLines();
+  toggleProductPicker();
+}
+
+function renderProductEntryLines(){
+  const sale=productDraft.type==='order';
+  const lines=productDraft.lines;
+  $('productEntryLines').innerHTML=lines.length?
+    '<div class="tablewrap"><table><thead><tr><th>商品</th><th>目前庫存</th><th>數量</th>'+
+    (sale?'<th class="money">單價</th><th class="money">小計</th>':'')+'<th>操作</th></tr></thead><tbody>'+
+    lines.map((line,index)=>{
+      const product=productCatalog(line.catalog_id);
+      const title=esc(line.title||product?.title||line.catalog_id);
+      return '<tr><td>'+title+(product?.state==='archived'?'<div class="small muted">已停用</div>':'')+'</td><td>'+esc(product?.stock??'—')+'</td>'+
+        '<td><input type="number" inputmode="numeric" style="min-width:76px" min="1" max="'+productQuantityLimit+'" step="1" aria-label="'+title+'數量" value="'+esc(line.quantity)+'" oninput="changeProductLine('+index+',\'quantity\',this.value,this.validity.badInput)"></td>'+
+        (sale?'<td><input type="number" inputmode="numeric" style="min-width:95px" min="0" max="'+productAmountLimit+'" step="1" aria-label="'+title+'單價" value="'+esc(line.unit_price)+'" oninput="changeProductLine('+index+',\'unit_price\',this.value,this.validity.badInput)"></td>'+
+        '<td class="money" id="productLineTotal'+index+'">'+money(line.quantity*line.unit_price)+'</td>':'')+
+        '<td><button class="btn sm" aria-label="移除 '+title+'" onclick="removeProductLine('+index+')">移除</button></td></tr>';
+    }).join('')+'</tbody></table></div>':'<p class="muted">請選擇要加入的商品。</p>';
+  if(sale)renderProductTotals();
+}
+
+function changeProductLine(index,key,value,badInput){
+  const line=productDraft.lines[index];
+  line[key]=badInput?NaN:value;
+  if(productDraft.type==='order'){
+    $('productLineTotal'+index).textContent=validProductLine(line,true)?money(line.quantity*line.unit_price):'—';
+    renderProductTotals();
+  }
+}
+
+function removeProductLine(index){
+  if(busy)return;
+  productDraft.lines.splice(index,1);
+  renderProductEntryLines();
+  if(!$('productPicker').hidden)renderProductPicker();
+}
+
+function validProductInteger(value,min,max){
+  return value!==''&&value!=null&&Number.isSafeInteger(Number(value))&&Number(value)>=min&&Number(value)<=max;
+}
+
+function validProductLine(line,sale){
+  return validProductInteger(line.quantity,1,productQuantityLimit)&&
+    (!sale||validProductInteger(line.unit_price,0,productAmountLimit));
+}
+
+function productFinalValue(subtotal){
+  const input=$('productFinal');
+  if(input.validity.badInput)return NaN;
+  return input.value===''?subtotal:Number(input.value);
+}
+
+function renderProductTotals(){
+  const subtotal=productLinesTotal(productDraft.lines);
+  const due=productFinalValue(subtotal);
+  const validSubtotal=productDraft.lines.every(line=>validProductLine(line,true))&&Number.isSafeInteger(subtotal);
+  const validDue=validSubtotal&&validProductInteger(due,0,productAmountLimit);
+  const difference=due-subtotal;
+  $('productSubtotal').textContent=validSubtotal?money(subtotal):'—';
+  $('productAdjustment').textContent=validDue?(difference>0?'＋':'')+money(difference):'—';
+  $('productDue').textContent=validDue?money(due):'—';
+}
+
+function productStockChanges(previous,lines){
+  const deltas=new Map();
+  for(const line of previous)deltas.set(line.catalog_id,-Number(line.quantity));
+  for(const line of lines)deltas.set(line.catalog_id,(deltas.get(line.catalog_id)||0)+Number(line.quantity));
+  return [...deltas].filter(([,delta])=>delta!==0);
+}
+
+function checkProductAvailability(previous,lines){
+  for(const [id,delta] of productStockChanges(previous,lines)){
+    const c=productCatalog(id);
+    if(!c)throw Error('找不到商品：'+(lines.find(line=>line.catalog_id===id)||previous.find(line=>line.catalog_id===id))?.title);
+    if(delta>0&&c.state==='archived')throw Error(c.title+'已停用');
+    if(delta>0&&Number(c.stock)<delta)throw Error(c.title+'庫存不足（目前 '+c.stock+'，需再扣 '+delta+'）');
+  }
+}
+
+function addProductMove(c,quantity,type,date,note,orderId,request){
+  c.stock=Number(c.stock)+quantity;
+  S.moves.push({id:uid(),catalog_id:c.id,quantity,movement_type:type,movement_date:date,note,
+    order_id:orderId||null,request_id:request||null,status:'active',created_at:new Date().toISOString()});
+}
+
+async function productRpc(name,args){
+  try{
+    if(!productDraft.committed){
+      await rpc(name,args);
+      productDraft.committed=true;
+    }
+  }catch(e){
+    if(e.code==='PGRST202')throw Error('正式資料庫尚未安裝結緣商品更新。請先完成 SQL 更新，再儲存此筆資料。');
+    throw e;
+  }
+  try{
+    await loadBusiness();
+  }catch(e){
+    throw Error('已儲存，但重新讀取失敗。請在此視窗重試讀取，保留同一筆送出編號。');
+  }
+}
+
+function saveProductOrder(){
+  if(busy)return;
+  if(productDraft.committed)return runSave(()=>productRpc());
+  const {id,revision,request}=productDraft;
+  const old=order(id);
+  const buyer=$('productBuyer').value.trim(),date=$('productDate').value;
+  if(!buyer||!date)return toast('請填寫購買人及日期');
+  if(!productDraft.lines.length)return toast('請先加入商品');
+  const invalid=productDraft.lines.find(line=>!validProductLine(line,true));
+  if(invalid)return toast(invalid.title+'：請填寫有效數量及單價');
+  const lines=productDraft.lines.map(line=>({...line,quantity:Number(line.quantity),unit_price:Number(line.unit_price)}));
+  const subtotal=productLinesTotal(lines),amount=productFinalValue(subtotal);
+  if(!Number.isSafeInteger(subtotal)||!validProductInteger(amount,0,productAmountLimit))return toast('請填寫有效成交價，並確認商品小計');
+  if(old&&paid(old)>amount)return toast('金額小於實收，請先更正或退款');
+  const previous=old?productOrderLines(old):[];
+  if(S.mode==='demo'){
+    try{checkProductAvailability(previous,lines)}catch(e){return toast(e.message)}
+  }
+  const [type,personId]=$('oPerson').value.split(':');
+  const keepIdentity=!personId&&old?.payload?.person_type&&buyer===old.person_name;
+  const person=S[type]?.find(p=>String(p.id)===personId);
+  const solar=$('oBirthSolar4').value,lunarDate=$('oBirthLunar4').value,hour=$('oBirthHour4').value;
+  const payload={
+    ...(old?.payload||{}),
+    address:$('productAddress').value.trim(),
+    service_date:$('productService').value,
+    note:$('productNote').value.trim(),
+    price_note:$('productPriceNote').value.trim(),
+    person_type:type||(keepIdentity?old.payload.person_type:''),
+    person_scope:keepIdentity?(old.payload.person_scope||scope4()):scope4(),
+    person_ref:personId||(keepIdentity?(old.payload.person_ref||String(old.person_id||'')):''),
+    bd_solar:solar,bd_lunar:lunarDate,birth_hour:hour,
+    zodiac:person?.zodiac||(keepIdentity?old.payload.zodiac:'')||'',
+    birth_override:person?{solar:solar!==(person.bd_solar||''),lunar:lunarDate!==(person.bd_lunar||''),hour:hour!==(person.birth_hour||'')}:
+      (keepIdentity?old.payload.birth_override:undefined),
+    product_lines:lines
+  };
+  const title=$('productTitle').value.trim()||(lines.length===1?lines[0].title:'商品購買');
+  const linkedId=personId||(keepIdentity?old.person_id:null);
+  const data={id,kind:'product',title,person_name:buyer,
+    person_id:S.mode==='cloud'&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(linkedId))?null:linkedId,
+    phone:$('productPhone').value.trim(),amount,created_date:date,payload};
+  runSave(async()=>{
+    if(S.mode==='cloud')return productRpc('save_product_order_v1',{p_data:data,p_request_id:request,p_expected_revision:revision});
+    await demoTransaction(()=>{
+      const current=order(id);
+      if(!id&&S.orders.some(o=>o.request_id===request))return;
+      if(id&&(!current||current.state==='cancelled'))throw Error('此購買單已取消或不存在');
+      const rid=id||uid();
+      const before=productOrderLines(current);
+      checkProductAvailability(before,lines);
+      for(const [catalogId,delta] of productStockChanges(before,lines)){
+        addProductMove(productCatalog(catalogId),-delta,current?'correction':'sale',today(),
+          current?'購買數量更正':'購買出庫',rid);
+      }
+      upsertLocal('orders',{...current,...data,id:rid,
+        catalog_id:lines[0].catalog_id,quantity:lines.reduce((sum,line)=>sum+line.quantity,0),
+        request_id:current?.request_id||request,state:'active',inventory_state:'reserved',
+        revision:(current?.revision||0)+1,record_no:current?.record_no||'O'+date.replaceAll('-','')+'-'+rid.replaceAll('-','').toUpperCase(),
+        created_at:current?.created_at||new Date().toISOString()});
+    });
+  });
+}
+
+function saveProductBatchReceipt(){
+  if(busy)return;
+  if(productDraft.committed)return runSave(()=>productRpc());
+  const {request,lines}=productDraft;
+  const date=$('batchReceiptDate').value,note=$('batchReceiptNote').value.trim();
+  if(!date||date>today())return toast('請填寫有效的進貨日期');
+  if(!lines.length)return toast('請先加入商品');
+  const invalid=lines.find(line=>!validProductLine(line,false));
+  if(invalid)return toast(invalid.title+'：進貨數量須為有效正整數');
+  const details=lines.map(line=>({catalog_id:line.catalog_id,quantity:Number(line.quantity)}));
+  runSave(async()=>{
+    if(S.mode==='cloud')return productRpc('stock_receipt_batch_v1',{p_lines:details,p_date:date,p_note:note,p_request_id:request});
+    await demoTransaction(()=>{
+      if(S.moves.some(move=>move.request_id===request))return;
+      for(const line of details){
+        const c=productCatalog(line.catalog_id);
+        if(!c||c.state==='archived')throw Error((c?.title||line.catalog_id)+'已停用或不存在');
+        addProductMove(c,line.quantity,'receipt',date,note,null,request);
+      }
+    });
+  });
+}
+
+function cancelProductOrder(id){
+  const o=order(id);
+  if(!o||o.kind!=='product'||o.state==='cancelled')return;
+  if(paid(o)!==0)return toast('請先退回款項或撤銷輸入錯誤的收付款，再取消登記');
+  if(productDraft?.type!=='cancel'||productDraft.id!==id)productDraft={type:'cancel',id,request:uid()};
+  const {request}=productDraft;
+  runSave(async()=>{
+    if(S.mode==='cloud')return productRpc('cancel_product_order_v1',{p_id:id,p_request_id:request});
+    await demoTransaction(()=>{
+      if(o.state==='cancelled')return;
+      if(o.inventory_state==='reserved'){
+        for(const line of productOrderLines(o)){
+          const c=productCatalog(line.catalog_id);
+          if(!c)throw Error('找不到商品：'+line.title);
+          addProductMove(c,Number(line.quantity),'cancel',today(),'取消購買／庫存退回',id);
+        }
+        o.inventory_state='released';
+      }
+      o.state='cancelled';
+    });
+  });
+}
+
+function stockPurchaseLink(move){
+  const o=move.order_id&&order(move.order_id);
+  if(!o)return move.order_id?esc(move.order_id):'—';
+  return '<button class="btn sm" onclick="viewOrder(\''+esc(o.id)+'\')">'+esc(o.record_no||o.id)+'</button>';
+}
 
 (async()=>{render();try{initClient();const r=await db.auth.getSession();if(r.error)throw r.error;if(r.data.session)await sessionReady(r.data.session);db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session&&S.user?.id!==session.user.id)setTimeout(()=>sessionReady(session).catch(e=>{$('loginMessage').textContent=e.message;$('cover').style.display='grid'}),0);if(event==='SIGNED_OUT'&&S.mode==='cloud')setTimeout(()=>logout(),0)})}catch(e){$('loginMessage').textContent=e.message}})();
 </script></body></html>
